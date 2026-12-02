@@ -1,0 +1,5 @@
+modelo,arquitectura,framework,batch_size,units,train_time_s,infer_test_ms,test_accuracy,test_precision,test_recall,test_f1,test_roc_auc
+Seq2Seq_LSTM (Keras3_Torch),Seq2Seq_LSTM,Keras3_Torch,32,32,7.684,70.01,0.6635,0.6349,0.7619,0.6926,0.7387
+Seq2Seq_LSTM (PyTorch_MPS),Seq2Seq_LSTM,PyTorch_MPS,64,64,6.747,134.41,0.5782,0.5741,0.5905,0.5822,0.6137
+RNN_Simple (Keras3_Torch),RNN_Simple,Keras3_Torch,64,64,2.078,46.24,0.4976,0.4961,0.6095,0.547,0.4534
+RNN_Simple (PyTorch_MPS),RNN_Simple,PyTorch_MPS,64,32,4.906,11.95,0.4882,0.4887,0.619,0.5462,0.5011

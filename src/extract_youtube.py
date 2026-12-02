@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import re
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone
@@ -19,7 +20,96 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
+from langdetect import DetectorFactory, detect_langs
 from youtube_comment_downloader import SORT_BY_POPULAR, YoutubeCommentDownloader
+
+DetectorFactory.seed = 42
+
+_LANG_URL_RE = re.compile(r"(https?://\S+|www\.\S+)", re.IGNORECASE)
+_LANG_EMAIL_RE = re.compile(r"\b[\w.-]+@[\w.-]+\.\w+\b")
+_LANG_MENTION_RE = re.compile(r"@[\w\-\.]+")
+_LANG_TIMESTAMP_RE = re.compile(r"\b\d{1,2}:\d{2}(?::\d{2})?\b")
+_LANG_NON_LATIN_RE = re.compile(
+    r"[\u0400-\u04FF\u0590-\u05FF\u0600-\u06FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]"
+)
+_NON_EN_WORDS = {
+    "una", "uno", "que", "para", "muy", "pero", "como", "esta", "este", "gracias",
+    "maravilla", "hermoso", "felicidades", "vamos", "bien", "todo", "todos", "nada",
+    "valeu", "muito", "obrigado", "obrigada", "parabens", "ainda", "esse", "essa",
+    "voce", "nao", "brasil", "arrasou", "garoto", "melhor", "lindo", "orgulho",
+    "das", "der", "die", "und", "ist", "nicht", "sehr", "aber", "mit", "ein", "eine",
+    "merci", "tres", "cest", "avec", "pour", "dans", "mais", "bravo", "magnifique",
+    "bellissimo", "forza", "grazie", "che", "sono", "tutto", "sempre",
+}
+_EN_SHORT_LEXICON = {
+    "the", "and", "is", "are", "was", "were", "that", "this", "for", "with", "have",
+    "has", "not", "but", "you", "they", "she", "he", "her", "his", "it", "in", "on",
+    "of", "to", "so", "very", "just", "what", "who", "why", "how", "all", "from",
+    "bingo", "goat", "legend", "proud", "love", "amazing", "awesome", "great", "best",
+    "win", "won", "gold", "medal", "save", "yes", "no", "wow", "congrats",
+    "congratulations", "incredible", "insane", "respect", "hero", "queen", "king",
+    "champion", "champions", "team", "usa", "canada", "norway", "brazil", "italy",
+    "shame", "sad", "sorry", "terrible", "horrible", "cheat", "cheating", "fake",
+    "disgusting", "awful", "wtf", "lol", "lmao", "nice", "cool", "fire", "epic",
+    "brilliant", "deserved", "beast", "unreal", "beautiful", "pure", "class",
+    "trash", "joke", "embarrassing", "pathetic", "crazy", "insane", "sick", "wild",
+    "true", "facts", "exactly", "agree", "agreed", "nope", "yep", "yeah", "damn",
+}
+
+
+def classify_english_comment(
+    text: str,
+    min_en_prob: float = 0.70,
+) -> tuple[str, float, int]:
+    """Clasificador binario determinista de idioma inglés para comentarios de YouTube.
+
+    Combina:
+      1) Filtro estructural determinista (descarta alfabetos no latinos y solo emojis/símbolos).
+      2) Pre-limpieza de @menciones, URLs y timestamps para evitar ruido en el detector.
+      3) Clasificación probabilística con langdetect (seed=42) + regla de rescate para
+         comentarios breves inequívocamente en inglés (1–4 palabras, ej. 'Bingo!', 'So proud!').
+
+    Retorna: (lang_detected, en_prob, is_english [0|1]).
+    """
+    raw = text if isinstance(text, str) else ""
+    if _LANG_NON_LATIN_RE.search(raw):
+        return ("non_latin", 0.0, 0)
+
+    cleaned = _LANG_URL_RE.sub(" ", raw)
+    cleaned = _LANG_EMAIL_RE.sub(" ", cleaned)
+    cleaned = _LANG_MENTION_RE.sub(" ", cleaned)
+    cleaned = _LANG_TIMESTAMP_RE.sub(" ", cleaned)
+    words = re.findall(r"[A-Za-zÀ-ÿ]+", cleaned)
+    if not words:
+        return ("no_text", 0.0, 0)
+
+    lower_words = [w.lower() for w in words]
+    joined = " ".join(words)
+
+    try:
+        probs = detect_langs(joined)
+        top_lang = probs[0].lang
+        en_prob = next((float(p.prob) for p in probs if p.lang == "en"), 0.0)
+    except Exception:
+        top_lang, en_prob = "err", 0.0
+
+    # Si langdetect confirma inglés con confianza suficiente
+    if top_lang == "en" and en_prob >= min_en_prob:
+        # Evitar falsos positivos si el texto corto tiene palabras claramente ES/PT/DE/FR
+        if len(lower_words) <= 5 and any(w in _NON_EN_WORDS for w in lower_words):
+            return ("non_en_short", round(en_prob, 4), 0)
+        return ("en", round(en_prob, 4), 1)
+
+    # Regla de rescate para frases ultra-cortas (1–4 palabras) en inglés
+    # donde los n-gramas de caracteres de langdetect pierden precisión (ej. "Bingo!", "So proud!")
+    if 1 <= len(lower_words) <= 4:
+        has_non_en_diacritic = bool(re.search(r"[ñ¿¡ãõçßäöüáéíóúâêîôû]", joined.lower()))
+        has_non_en_word = any(w in _NON_EN_WORDS for w in lower_words)
+        has_en_anchor = any(w in _EN_SHORT_LEXICON for w in lower_words)
+        if has_en_anchor and not has_non_en_diacritic and not has_non_en_word:
+            return ("en_short", round(max(en_prob, 0.75), 4), 1)
+
+    return (top_lang, round(en_prob, 4), 0)
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 RAW_DB_PATH = PROJECT_ROOT / "data" / "raw" / "milano_cortina_raw.db"
@@ -289,15 +379,85 @@ def extract_all_to_raw_db(
     return df_summary
 
 
+def annotate_language_in_raw_db(
+    raw_db_path: Path = RAW_DB_PATH,
+    min_en_prob: float = 0.70,
+    force_reannotate: bool = False,
+) -> pd.DataFrame:
+    """Clasifica y persiste lang_detected, en_prob e is_english en comments_raw y videos."""
+    with sqlite3.connect(raw_db_path) as conn:
+        cols_raw = {
+            r[1] for r in conn.execute("PRAGMA table_info(comments_raw)").fetchall()
+        }
+        if "lang_detected" not in cols_raw:
+            conn.execute("ALTER TABLE comments_raw ADD COLUMN lang_detected TEXT")
+        if "en_prob" not in cols_raw:
+            conn.execute("ALTER TABLE comments_raw ADD COLUMN en_prob REAL")
+        if "is_english" not in cols_raw:
+            conn.execute("ALTER TABLE comments_raw ADD COLUMN is_english INTEGER")
+
+        cols_vid = {
+            r[1] for r in conn.execute("PRAGMA table_info(videos)").fetchall()
+        }
+        if "english_comment_count" not in cols_vid:
+            conn.execute("ALTER TABLE videos ADD COLUMN english_comment_count INTEGER DEFAULT 0")
+
+        where_clause = "" if force_reannotate else "WHERE is_english IS NULL"
+        rows = conn.execute(
+            f"SELECT comment_hash, comentario FROM comments_raw {where_clause}"
+        ).fetchall()
+
+        if rows:
+            DetectorFactory.seed = 42
+            updates = []
+            for chash, txt in rows:
+                lang, prob, is_en = classify_english_comment(txt, min_en_prob=min_en_prob)
+                updates.append((lang, prob, is_en, chash))
+            conn.executemany(
+                "UPDATE comments_raw SET lang_detected = ?, en_prob = ?, is_english = ? WHERE comment_hash = ?",
+                updates,
+            )
+
+        conn.execute(
+            """
+            UPDATE videos
+               SET english_comment_count = (
+                   SELECT COUNT(*) FROM comments_raw c
+                    WHERE c.video_id = videos.video_id AND c.is_english = 1
+               )
+            """
+        )
+        conn.execute(
+            "CREATE INDEX IF NOT EXISTS idx_comments_raw_is_english ON comments_raw(is_english)"
+        )
+        conn.commit()
+        df_lang_summary = pd.read_sql_query(
+            "SELECT video_id, bloque, tema, raw_comment_count, english_comment_count FROM videos",
+            conn,
+        )
+    return df_lang_summary
+
+
 def build_stratified_work_db(
     raw_db_path: Path = RAW_DB_PATH,
     work_db_path: Path = WORK_DB_PATH,
     work_csv_path: Path = WORK_CSV_PATH,
     sample_per_video: int = 150,
     seed: int = 42,
+    english_only: bool = True,
+    min_en_prob: float = 0.70,
+    preserve_block_totals: bool = True,
 ) -> pd.DataFrame:
-    """Crea una base SQLite de trabajo y un CSV con muestreo aleatorio igual por video."""
+    """Crea la base SQLite de trabajo y CSV con muestreo estratificado en inglés.
+
+    Si `english_only=True`, clasifica primero el idioma de todos los comentarios en la
+    base raw y muestrea únicamente sobre `is_english = 1`. Si algún video tiene menos
+    comentarios en inglés que `sample_per_video` y `preserve_block_totals=True`, toma
+    el 100 % disponible de ese video y redistribuye el déficit de manera equitativa
+    entre los demás videos del mismo bloque (manteniendo 900 Deportivo + 600 Extradeportivo).
+    """
     ensure_sha256_in_raw_db(raw_db_path)
+    annotate_language_in_raw_db(raw_db_path, min_en_prob=min_en_prob)
     work_db_path.parent.mkdir(parents=True, exist_ok=True)
 
     with sqlite3.connect(raw_db_path) as raw_conn:
@@ -308,17 +468,37 @@ def build_stratified_work_db(
     ordered_cols = ["comment_hash"] + [c for c in df_raw.columns if c != "comment_hash"]
     df_raw = df_raw[ordered_cols]
 
-    counts = df_raw.groupby("video_id").size()
-    effective_n = int(min(sample_per_video, counts.min()))
-    if effective_n < sample_per_video:
-        print(
-            f"[AVISO] Mínimo disponible por video = {effective_n}; "
-            f"se muestrean {effective_n} comentarios por video para mantener equilibrio exacto."
-        )
+    df_pool = df_raw[df_raw["is_english"] == 1].copy() if english_only else df_raw.copy()
+
+    # Calcular cuotas por video dentro de cada bloque (preservando el total por bloque)
+    available_by_vid = df_pool.groupby("video_id").size().to_dict()
+    quotas: dict[str, int] = {}
+
+    for bloque, grp_v in df_videos.groupby("bloque", sort=False):
+        vids = grp_v["video_id"].tolist()
+        target_block = sample_per_video * len(vids)
+        for vid in vids:
+            quotas[vid] = min(sample_per_video, int(available_by_vid.get(vid, 0)))
+
+        if preserve_block_totals:
+            deficit = target_block - sum(quotas[v] for v in vids)
+            # Redistribución determinista round-robin entre videos del mismo bloque con excedente
+            while deficit > 0:
+                progressed = False
+                for vid in sorted(vids):
+                    if quotas[vid] < int(available_by_vid.get(vid, 0)) and deficit > 0:
+                        quotas[vid] += 1
+                        deficit -= 1
+                        progressed = True
+                if not progressed:
+                    break
 
     sampled_parts = []
-    for vid, grp in df_raw.groupby("video_id", sort=False):
-        sampled_parts.append(grp.sample(n=effective_n, random_state=seed))
+    for vid in df_videos["video_id"].tolist():
+        grp = df_pool[df_pool["video_id"] == vid]
+        q = quotas.get(vid, 0)
+        if q > 0:
+            sampled_parts.append(grp.sample(n=q, random_state=seed))
 
     df_work = pd.concat(sampled_parts, ignore_index=True)
 
@@ -342,9 +522,10 @@ def build_stratified_work_db(
         work_conn.commit()
 
     df_work.to_csv(work_csv_path, index=False, encoding="utf-8")
+    bloque_summary = df_work.groupby("bloque").size().to_dict()
     print(
         f"Base de TRABAJO guardada en {work_db_path} y CSV en {work_csv_path} "
-        f"({len(df_work)} comentarios: {effective_n} por video, seed={seed}, con SHA-256).",
+        f"({len(df_work)} comentarios | english_only={english_only} | bloques={bloque_summary} | seed={seed}).",
         flush=True,
     )
     return df_work

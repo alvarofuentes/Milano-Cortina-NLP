@@ -4,6 +4,7 @@ pandas>=2.1.0
 numpy>=1.26.0
 
 # Preprocesamiento NLP y análisis léxico
+langdetect>=1.0.9
 nltk>=3.8.1
 emoji>=2.10.0
 vaderSentiment>=3.3.2
@@ -14,7 +15,8 @@ transformers>=4.40.0
 torch>=2.2.0
 
 # Redes Neuronales Recurrentes (RNN / LSTM / Seq2Seq) y métricas
-tensorflow>=2.16.0
+# Keras 3 ejecuta nativamente sobre el backend PyTorch (KERAS_BACKEND="torch") en Apple Silicon
+keras>=3.0.0
 scikit-learn>=1.4.0
 
 # Visualización
