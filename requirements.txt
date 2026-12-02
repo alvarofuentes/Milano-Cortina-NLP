@@ -1,0 +1,23 @@
+# Extracción de datos de YouTube (sin API Key) y manejo de datos
+youtube-comment-downloader>=0.1.76
+pandas>=2.1.0
+numpy>=1.26.0
+
+# Preprocesamiento NLP y análisis léxico
+nltk>=3.8.1
+emoji>=2.10.0
+vaderSentiment>=3.3.2
+wordcloud>=1.9.3
+
+# Modelos Transformer (DistilBERT)
+transformers>=4.40.0
+torch>=2.2.0
+
+# Redes Neuronales Recurrentes (RNN / LSTM / Seq2Seq) y métricas
+tensorflow>=2.16.0
+scikit-learn>=1.4.0
+
+# Visualización
+matplotlib>=3.8.0
+seaborn>=0.13.0
+tqdm>=4.66.0
