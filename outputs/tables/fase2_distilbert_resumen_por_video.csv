@@ -1,11 +1,17 @@
 video_id,bloque,canal,tema,total,n_positivo,score_medio,score_mediana,n_negativo,pct_positivo,pct_negativo
-8sygyprOF1c,Deportivo,Olympic Games,Mikhail Shaidorov (Kazajistán) oro en patinaje masculino,195,155,0.9738,0.9995,40,79.49,20.51
-sVxp5fYfVHk,Deportivo,Olympic Games,Lucas Pinheiro Braathen: primer oro invernal de Brasil,113,80,0.976,0.9979,33,70.8,29.2
-Dg0h9iZ1ZAg,Deportivo,Team USA,Oro de Alysa Liu en patinaje artístico femenino,616,433,0.9707,0.9989,183,70.29,29.71
-5m_C0vZWurI,Deportivo,Olympic Games,Final Hockey Masculino EE. UU. vs. Canadá (2-1 OT),319,186,0.9635,0.9971,133,58.31,41.69
-awrfCJ7FZuk,Extradeportivo,Mark Wiens,"Ambiente, gastronomía y experiencia de visitante",337,165,0.9689,0.9974,172,48.96,51.04
-A042bvJPWSI,Deportivo,FIS Cross Country,Johannes Høsflot Klæbo: dominio histórico (6 oros),117,53,0.9566,0.9952,64,45.3,54.7
-iBUBd2qy94s,Extradeportivo,Olympic Games,Ceremonia de Apertura en San Siro: concurrencia y recepción,189,83,0.9673,0.9961,106,43.92,56.08
-kk8mvmcyvro,Deportivo,NBC 7 San Diego,Caída de Lindsey Vonn en el descenso alpino,440,128,0.9709,0.9972,312,29.09,70.91
-8APbIzQ1OYI,Extradeportivo,Associated Press,Polémica arbitral en curling (double-touch Canadá/GB),337,73,0.9683,0.9962,264,21.66,78.34
-GcP_03CiKYo,Extradeportivo,CNN,Opinión local y protestas en Milán (ICE e impacto),337,67,0.9735,0.997,270,19.88,80.12
+8sygyprOF1c,Deportivo,Olympic Games,Mikhail Shaidorov (Kazajistán) oro en patinaje masculino,162,130,0.9731,0.999567,32,80.25,19.75
+qPzw0DRBmlg,Deportivo,Team USA,Final Hockey Femenino EE. UU. vs. Canadá (2-1 OT),161,120,0.9639,0.998923,41,74.53,25.47
+LY0XM_DfgDo,Extradeportivo,Olympic Games,Ceremonia de Clausura en la Arena de Verona,150,111,0.9816,0.9991190000000001,39,74.0,26.0
+Dg0h9iZ1ZAg,Deportivo,Team USA,Oro de Alysa Liu en patinaje artístico femenino,162,119,0.9803,0.9992030000000001,43,73.46,26.54
+i9mZIIi3tgE,Extradeportivo,Mariah Carey,Mariah Carey en la Ceremonia de Apertura (Volare / espectáculo),150,107,0.9792,0.9989684999999999,43,71.33,28.67
+sVxp5fYfVHk,Deportivo,Olympic Games,Lucas Pinheiro Braathen: primer oro invernal de Brasil,113,80,0.976,0.997869,33,70.8,29.2
+Qq6269aWBc4,Deportivo,Team USA,Ilia Malinin sella el oro por equipos para EE. UU. en patinaje,162,99,0.9836,0.9987174999999999,63,61.11,38.89
+5m_C0vZWurI,Deportivo,Olympic Games,Final Hockey Masculino EE. UU. vs. Canadá (2-1 OT),162,95,0.9675,0.997711,67,58.64,41.36
+awrfCJ7FZuk,Extradeportivo,Mark Wiens,"Ambiente, gastronomía y experiencia de visitante",150,84,0.9765,0.997886,66,56.0,44.0
+iBUBd2qy94s,Extradeportivo,Olympic Games,Ceremonia de Apertura en San Siro: concurrencia y recepción,150,69,0.9677,0.997167,81,46.0,54.0
+A042bvJPWSI,Deportivo,FIS Cross Country,Johannes Høsflot Klæbo: dominio histórico (6 oros),117,53,0.9566,0.995248,64,45.3,54.7
+kk8mvmcyvro,Deportivo,NBC 7 San Diego,Caída de Lindsey Vonn en el descenso alpino,161,49,0.9646,0.997312,112,30.43,69.57
+N87njSh0gK0,Extradeportivo,CNN,Medal-Gate: medallas defectuosas que se rompen,150,40,0.9682,0.996151,110,26.67,73.33
+lmYwHog8tfA,Extradeportivo,CNN,Descalificación de Vladyslav Heraskevych por casco homenaje,150,38,0.9683,0.9960545000000001,112,25.33,74.67
+8APbIzQ1OYI,Extradeportivo,Associated Press,Polémica arbitral en curling (double-touch Canadá/GB),150,34,0.9605,0.9964999999999999,116,22.67,77.33
+GcP_03CiKYo,Extradeportivo,CNN,Opinión local y protestas en Milán (ICE e impacto),150,28,0.9702,0.997242,122,18.67,81.33

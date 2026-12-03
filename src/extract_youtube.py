@@ -160,6 +160,20 @@ VIDEOS_CORPUS: list[dict[str, str]] = [
         "url": "https://www.youtube.com/watch?v=A042bvJPWSI",
     },
     {
+        "video_id": "qPzw0DRBmlg",
+        "bloque": "Deportivo",
+        "tema": "Final Hockey Femenino EE. UU. vs. Canadá (2-1 OT)",
+        "canal": "Team USA",
+        "url": "https://www.youtube.com/watch?v=qPzw0DRBmlg",
+    },
+    {
+        "video_id": "Qq6269aWBc4",
+        "bloque": "Deportivo",
+        "tema": "Ilia Malinin sella el oro por equipos para EE. UU. en patinaje",
+        "canal": "Team USA",
+        "url": "https://www.youtube.com/watch?v=Qq6269aWBc4",
+    },
+    {
         "video_id": "GcP_03CiKYo",
         "bloque": "Extradeportivo",
         "tema": "Opinión local y protestas en Milán (ICE e impacto)",
@@ -186,6 +200,34 @@ VIDEOS_CORPUS: list[dict[str, str]] = [
         "tema": "Ceremonia de Apertura en San Siro: concurrencia y recepción",
         "canal": "Olympic Games",
         "url": "https://www.youtube.com/watch?v=iBUBd2qy94s",
+    },
+    {
+        "video_id": "N87njSh0gK0",
+        "bloque": "Extradeportivo",
+        "tema": "Medal-Gate: medallas defectuosas que se rompen",
+        "canal": "CNN",
+        "url": "https://www.youtube.com/watch?v=N87njSh0gK0",
+    },
+    {
+        "video_id": "lmYwHog8tfA",
+        "bloque": "Extradeportivo",
+        "tema": "Descalificación de Vladyslav Heraskevych por casco homenaje",
+        "canal": "CNN",
+        "url": "https://www.youtube.com/watch?v=lmYwHog8tfA",
+    },
+    {
+        "video_id": "i9mZIIi3tgE",
+        "bloque": "Extradeportivo",
+        "tema": "Mariah Carey en la Ceremonia de Apertura (Volare / espectáculo)",
+        "canal": "Mariah Carey",
+        "url": "https://www.youtube.com/watch?v=i9mZIIi3tgE",
+    },
+    {
+        "video_id": "LY0XM_DfgDo",
+        "bloque": "Extradeportivo",
+        "tema": "Ceremonia de Clausura en la Arena de Verona",
+        "canal": "Olympic Games",
+        "url": "https://www.youtube.com/watch?v=LY0XM_DfgDo",
     },
 ]
 

@@ -12,4 +12,6 @@ venv/
 models/*.keras
 models/*.h5
 models/*.pt
+models/glove/
+models/lora_distilbert/
 *.log

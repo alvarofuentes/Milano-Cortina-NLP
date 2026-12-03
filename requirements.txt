@@ -10,8 +10,9 @@ emoji>=2.10.0
 vaderSentiment>=3.3.2
 wordcloud>=1.9.3
 
-# Modelos Transformer (DistilBERT)
+# Modelos Transformer (DistilBERT + LoRA)
 transformers>=4.40.0
+peft>=0.10.0
 torch>=2.2.0
 
 # Redes Neuronales Recurrentes (RNN / LSTM / Seq2Seq) y métricas

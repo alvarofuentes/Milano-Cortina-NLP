@@ -1,69 +1,69 @@
-# Análisis de Sentimientos — JJ. OO. de Invierno Milano Cortina 2026 (NLP, DistilBERT, RNN, Seq2Seq y Bi-LSTM+Atención)
+# Análisis de Sentimientos — JJ. OO. de Invierno Milano Cortina 2026
+**De la recolección trazable (SHA-256) al contraste Deportivo vs. Extradeportivo con DistilBERT, RNN, Seq2Seq LSTM, Bi-LSTM + Atención + GloVe 100d y Fine-Tuning LoRA**
 
-Proyecto integral de Procesamiento del Lenguaje Natural (**Módulo 6 — Máster en Inteligencia Artificial Aplicada al Deporte**, Sports Data Campus) orientado al análisis de sentimientos sobre comentarios de YouTube acerca de los **XXV Juegos Olímpicos de Invierno Milano Cortina 2026**.
+Proyecto integral de Procesamiento del Lenguaje Natural (**Módulo 6 — Máster en Inteligencia Artificial Aplicada al Deporte**, Sports Data Campus).
 
 ---
 
 ## Resumen Ejecutivo y Hallazgos Clave
 
-- **Corpus y Trazabilidad SHA-256:** se extrajeron **9,336 comentarios crudos** de 10 videos (6 deportivos + 4 extradeportivos) hacia SQLite sin requerir API Key, asignando a cada registro un identificador criptográfico determinista `SHA-256` (`comment_hash`) para auditar cualquier comentario de extremo a extremo.
-- **Data-Centric AI — Clasificador binario `es_ingles` previo al muestreo:** la auditoría de falsos positivos/negativos reveló que los comentarios en ruso, portugués, español y los compuestos únicamente por emojis colapsaban a `[UNK]` (`score = 0.6971`) en `distilbert-base-uncased-finetuned-sst-2-english`, generando un sesgo artificial hacia negativo. Al integrar un detector híbrido `es_ingles` (`langdetect` determinista `seed=42` + pre-reglas + rescate corto) previo al muestreo y ampliar la muestra a **3,000 comentarios 100 % en inglés** (`1,800` Deportivo + `1,200` Extradeportivo; `2,826` válidos tras limpieza), los *flips* por formato cayeron a **2.37 %** y la confianza media alcanzó **`0.974` (pos) / `0.966` (neg)**.
-- **Correlación Longitud–Sentimiento:** relación inversa y estadísticamente significativa (**Spearman $\rho = -0.0948, p = 4.39 \times 10^{-7}$**; **Mann-Whitney $U = 913{,}401.5, p = 2.02 \times 10^{-4}$**): los elogios deportivos tienden a ser breves y directos, mientras que la indignación arbitral/política motiva comentarios extensos.
-- **Benchmark Dual en Apple Silicon (`Keras 3` sobre backend `torch` vs. `PyTorch` puro en `mps`):** se entrenaron e hiperparametrizaron **3 arquitecturas** (`RNN_Simple`, `Seq2Seq_LSTM` y la mejora **`BiLSTM_Attention`** con atención aditiva de Bahdanau) en ambos frameworks (**24 corridas**).
+- **Catálogo Equilibrado de 16 Videos (8 Deportivo + 8 Extradeportivo):** se extrajeron **13,247 comentarios crudos** hacia SQLite sin API Key, indexados con hash criptográfico **`SHA-256`** (`comment_hash`). Un **clasificador binario `es_ingles`** (`langdetect` determinista `seed=42` + pre-reglas anti no-latino/solo-emoji + rescate corto) filtró **10,888 comentarios en inglés (82.2 %)** y construyó una **muestra homogénea (Criterio M1) de 2,400 comentarios exactos (`1,200` Deportivo + `1,200` Extradeportivo, 50 % / 50 %)**.
+- **Brecha Emocional Deportivo vs. Extradeportivo (+19.5 pp):**
+  - **Componente A — Deportivo (`n = 1,200`):** **`62.1 %` Positivo** vs. `37.9 %` Negativo (liderado por *Mikhail Shaidorov* `80.2 %`, *Hockey Femenino OT* `74.5 %`, *Alysa Liu* `73.5 %` y *Lucas Pinheiro Braathen* `70.8 %`).
+  - **Componente B — Extradeportivo (`n = 1,200`):** `42.6 %` Positivo vs. **`57.4 %` Negativo** — con una bifurcación nítida entre el polo cultural positivo (*Clausura en Verona* `74.0 %`, *Mariah Carey* `71.3 %`, *gastronomía* `56.0 %`) y el polo polémico negativo (*Protestas Milán/ICE* `81.3 %` neg, *curling* `77.3 %` neg, *descalificación Heraskevych* `74.7 %` neg, *Medal-Gate* `73.3 %` neg).
+- **Auditoría Humana Rápida (`data/processed/human_audit_80.csv`):** plantilla estratificada de 80 comentarios (40 Deportivo + 40 Extradeportivo, combinando base aleatoria y zona de riesgo) lista para calcular acuerdo humano–máquina (**Cohen's Kappa $\kappa$**).
+- **Escalera Evolutiva Completa (5 niveles · 29 modelos entrenados en Apple Silicon):** desde `RNN_Simple` hasta **`BiLSTM + Atención + GloVe 100d`** (94.8 % de cobertura) y **`DistilBERT + LoRA`** (`peft`, entrenando solo el **1.09 %** de los parámetros en `74 s`).
 
 ---
 
-## Resultados Comparativos en Test (`n = 424` comentarios inéditos)
+## Tabla Maestra de Evaluación en Test (`n = 338` comentarios inéditos)
 
-| Modelo (Framework) | Mejor Config | Entren. | Accuracy | Macro-F1 | Macro-F1 ($\tau^*$) | MCC | ROC-AUC | PR-AUC | Brier |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`BiLSTM_Attention (Keras3_Torch)`** 🏆 | `bs=64, u=64` | `7.26 s` | **`73.82%`** | **`0.7211`** | **`0.7282`** (`0.33`) | **`0.4942`** | **`0.7882`** | **`0.7990`** | `0.1982` |
-| `Seq2Seq_LSTM (Keras3_Torch)` | `bs=64, u=32` | `6.99 s` | `73.11%` | `0.7172` | `0.7056` (`0.42`) | `0.4709` | `0.7867` | `0.7928` | **`0.1969`** |
-| `BiLSTM_Attention (PyTorch_MPS)` | `bs=64, u=64` | **`1.63 s`** | `67.45%` | `0.6562` | `0.6495` (`0.42`) | `0.3501` | `0.7095` | `0.7016` | `0.2192` |
-| `RNN_Simple (Keras3_Torch)` | `bs=64, u=32` | `4.62 s` | `67.92%` | `0.6552` | `0.6646` (`0.47`) | `0.3677` | `0.6971` | `0.6933` | `0.2244` |
-| `Seq2Seq_LSTM (PyTorch_MPS)` | `bs=64, u=32` | `12.97 s` | `65.80%` | `0.6526` | `0.6486` (`0.41`) | `0.3091` | `0.7088` | `0.7022` | `0.2194` |
-| `RNN_Simple (PyTorch_MPS)` | `bs=32, u=32` | `16.18 s` | `62.26%` | `0.6065` | `0.6101` (`0.48`) | `0.2358` | `0.6640` | `0.6612` | `0.2427` |
-
-### Problemas Ocultos Destapados por el Diagnóstico Avanzado (*Slice Analysis*)
-1. **Asimetría de Recall al umbral fijo `0.50`:** pese al `73.82 %` de exactitud, `BiLSTM_Attention` presentó `F1 Negativo = 0.790` (`Recall = 92.1 %`) frente a `F1 Positivo = 0.652` (`Recall = 52.8 %`). Calibrar el umbral $\tau^* = 0.33$ sobre Validación elevó el `Macro-F1` en Test a **`0.7282`**.
-2. **Sesgo temático en el bloque Extradeportivo:** mientras en **Deportivo** el modelo es simétrico (`F1 Pos ≈ 0.72`, `F1 Neg ≈ 0.72`, `MCC ≈ 0.49`), en **Extradeportivo** `F1 Positivo` cae a `~0.50` frente a `F1 Negativo ≈ 0.84` por asociación léxica con videos polémicos (*ICE*, *curling*).
-3. **Superioridad en comentarios largos (`>20 tokens`):** `BiLSTM_Attention` alcanzó **`F1 Pos ≈ 0.83`**, **`F1 Neg ≈ 0.92`** y **`MCC ≈ 0.78`** en comentarios extensos, validando empíricamente el valor de la atención sobre el vector fijo.
+| Modelo (Framework) | Entren. | Accuracy | F1 Pos | F1 Neg | Macro-F1 | MCC | Kappa | ROC-AUC | PR-AUC | Brier |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **`DistilBERT_LoRA (PyTorch_PEFT)`** 🏆 | `74.0 s` | **`89.05%`** | **`0.8952`** | **`0.8854`** | **`0.8903`** | **`0.7808`** | **`0.7807`** | **`0.9650`** | **`0.9702`** | **`0.0777`** |
+| **`BiLSTM_Att_GloVe (Keras3_Torch)`** | `9.0 s` | **`78.70%`** | `0.7831` | `0.7907` | **`0.7869`** | `0.5783` | `0.5750` | `0.8611` | `0.8834` | `0.1492` |
+| `Seq2Seq_LSTM (Keras3_Torch)` | `10.8 s` | `77.51%` | `0.7697` | `0.7803` | `0.7750` | `0.5555` | `0.5516` | `0.8299` | `0.8323` | `0.1693` |
+| `BiLSTM_Attention (Keras3_Torch)` | `9.9 s` | `73.37%` | `0.7239` | `0.7429` | `0.7334` | `0.4742` | `0.4695` | `0.8185` | `0.8294` | `0.1777` |
+| `RNN_Simple (Keras3_Torch)` | `7.6 s` | `72.78%` | `0.7089` | `0.7444` | `0.7267` | `0.4683` | `0.4588` | `0.7655` | `0.7899` | `0.2056` |
+| `Seq2Seq_LSTM (PyTorch_MPS)` | `13.4 s` | `65.09%` | `0.6093` | `0.6845` | `0.6469` | `0.3209` | `0.3079` | `0.7245` | `0.7354` | `0.2180` |
+| `BiLSTM_Attention (PyTorch_MPS)` | **`2.1 s`** | `64.50%` | `0.5946` | `0.6842` | `0.6394` | `0.3131` | `0.2970` | `0.7292` | `0.7539` | `0.2123` |
+| `RNN_Simple (PyTorch_MPS)` | `10.5 s` | `60.36%` | `0.6171` | `0.5890` | `0.6030` | `0.2061` | `0.2061` | `0.6480` | `0.6459` | `0.2377` |
 
 ---
 
 ## Visualizaciones Destacadas
 
-| Polaridad por Video y Bloque (Fase 2) | Curvas ROC y Precision-Recall en Test (Fase 6) |
+| Contraste Deportivo vs. Extradeportivo — 16 Videos (Fase 2) | Curvas ROC y Precision-Recall — Escalera Evolutiva (Fase 6) |
 | :---: | :---: |
-| ![Polaridad por video](outputs/figures/fase2_distilbert_por_video_bloque.png) | ![Curvas ROC y PR](outputs/figures/fase6_curvas_roc_y_pr.png) |
+| ![Contraste 16 videos](outputs/figures/fase2_distilbert_por_video_bloque.png) | ![Curvas ROC y PR](outputs/figures/fase6_curvas_roc_y_pr.png) |
 
-| Diagnóstico Oculto: Slice Analysis por Bloque y Longitud (Fase 6) | Benchmark de Velocidad y Macro-F1: Keras 3 vs. PyTorch (Fase 5) |
+| Diagnóstico Oculto: Global vs. Especializado vs. LoRA (Fase 6) | EDA Dual: Longitud vs. Sentimiento por Componente (Fase 3) |
 | :---: | :---: |
-| ![Slice analysis](outputs/figures/fase6_diagnostico_oculto_slices.png) | ![Benchmark Keras vs PyTorch](outputs/figures/fase5_benchmark_keras_vs_pytorch.png) |
+| ![Slice analysis](outputs/figures/fase6_diagnostico_oculto_slices.png) | ![EDA Dual](outputs/figures/fase3_eda_dual_deportivo_vs_extradeportivo.png) |
 
 ---
 
-## Estructura del Proyecto
+## Estructura del Repositorio
 
 ```text
 Actividad-Individual/
-├── README.md                              # Documentación general y resultados
-├── HANDOFF.md                             # Bitácora técnica de progreso y decisiones
-├── requirements.txt                       # Dependencias Python reproducibles
-├── .gitignore                             # Exclusiones de pesos pesados y temporales
+├── README.md                              # Documentación y resultados principales
+├── HANDOFF.md                             # Bitácora técnica de iteraciones
+├── requirements.txt                       # Dependencias reproducibles
+├── .gitignore                             # Exclusiones de pesos pesados (GloVe, .keras, .pt)
 ├── data/
-│   ├── raw/milano_cortina_raw.db          # 9,336 comentarios crudos + SHA-256 + idioma
-│   └── processed/                         # milano_cortina_work.db (n=3,000) y CSVs
+│   ├── raw/milano_cortina_raw.db          # 13,247 comentarios crudos + SHA-256 + idioma
+│   └── processed/                         # milano_cortina_work.db (n=2,400), CSVs y human_audit_80.csv
 ├── notebooks/
-│   └── GuiaM6ActInd.ipynb                 # Cuaderno principal ejecutado (Fases 1–6)
+│   └── GuiaM6ActInd.ipynb                 # Cuaderno unificado v2 ejecutado (Fases 1–6)
 ├── src/
-│   └── extract_youtube.py                 # Extracción, SHA-256, es_ingles y muestreo
-├── models/                                # Vocabulario, splits SHA-256 y checkpoints locales
+│   └── extract_youtube.py                 # Extracción, SHA-256, es_ingles y muestreo M1
+├── models/                                # Vocabulario y splits trazables por SHA-256
 └── outputs/
     ├── GuiaM6ActInd.html                  # Exportación interactiva HTML
     ├── GuiaM6ActInd.pdf                   # Exportación lista para entrega PDF
-    ├── figures/                           # 10 figuras de publicación (Fases 2, 3, 5 y 6)
-    └── tables/                            # 5 tablas CSV de métricas y auditoría
+    ├── figures/                           # Figuras de publicación (Fases 2, 3, 5 y 6)
+    └── tables/                            # Tablas CSV de resultados y auditoría
 ```
 
 ## Reproducción Rápida
@@ -71,9 +71,9 @@ Actividad-Individual/
 ```bash
 pip install -r requirements.txt
 
-# Opcional: regenerar la muestra estratificada en inglés (n=3,000) desde la BD raw
-python src/extract_youtube.py --resample-only --sample-per-video 300
+# Opcional: regenerar muestra homogénea M1 (16 videos x 150 = 2,400 en inglés)
+python src/extract_youtube.py --resample-only --sample-per-video 150
 
-# Abrir y ejecutar el cuaderno principal (compatible Local Apple Silicon / Google Colab)
+# Abrir y ejecutar el cuaderno principal (Local Apple Silicon o Google Colab)
 jupyter notebook notebooks/GuiaM6ActInd.ipynb
 ```
