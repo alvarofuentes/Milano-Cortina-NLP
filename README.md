@@ -11,7 +11,10 @@ Proyecto integral de Procesamiento del Lenguaje Natural (**Módulo 6 — Máster
 - **Brecha Emocional Deportivo vs. Extradeportivo (+19.5 pp):**
   - **Componente A — Deportivo (`n = 1,200`):** **`62.1 %` Positivo** vs. `37.9 %` Negativo (liderado por *Mikhail Shaidorov* `80.2 %`, *Hockey Femenino OT* `74.5 %`, *Alysa Liu* `73.5 %` y *Lucas Pinheiro Braathen* `70.8 %`).
   - **Componente B — Extradeportivo (`n = 1,200`):** `42.6 %` Positivo vs. **`57.4 %` Negativo** — con una bifurcación nítida entre el polo cultural positivo (*Clausura en Verona* `74.0 %`, *Mariah Carey* `71.3 %`, *gastronomía* `56.0 %`) y el polo polémico negativo (*Protestas Milán/ICE* `81.3 %` neg, *curling* `77.3 %` neg, *descalificación Heraskevych* `74.7 %` neg, *Medal-Gate* `73.3 %` neg).
-- **Auditoría Humana Rápida (`data/processed/human_audit_80.csv`):** plantilla estratificada de 80 comentarios (40 Deportivo + 40 Extradeportivo, combinando base aleatoria y zona de riesgo) lista para calcular acuerdo humano–máquina (**Cohen's Kappa $\kappa$**).
+- **Auditoría Humana *Gold Standard* (`data/processed/human_audit_80.csv`, `n = 80`):**
+  - En los `67` casos binarios claros (`0` vs. `1`), DistilBERT SST-2 alcanzó **86.57 % de exactitud**, **Macro-F1 = `0.864`** y **Cohen's Kappa $\kappa = 0.728$** (*acuerdo sustancial*).
+  - **Validación del diagnóstico de riesgo:** en la muestra `base_aleatoria` el acuerdo llegó a **`93.9 %` ($\kappa = 0.879$, casi perfecto)**, mientras que en la `zona_riesgo` (`?`, comillas, baja confianza) cayó a **`79.4 %` ($\kappa = 0.561$)**.
+  - **El costo oculto de omitir la clase Neutro (`N`):** un **16.2 % (`13/80`)** fueron mensajes mixtos o sarcásticos (`N`), de los cuales DistilBERT forzó el **84.6 % (`11/13`) a `negativo`** con confianza mediana de **`0.997`**.
 - **Escalera Evolutiva Completa (5 niveles · 29 modelos entrenados en Apple Silicon):** desde `RNN_Simple` hasta **`BiLSTM + Atención + GloVe 100d`** (94.8 % de cobertura) y **`DistilBERT + LoRA`** (`peft`, entrenando solo el **1.09 %** de los parámetros en `74 s`).
 
 ---
@@ -37,9 +40,9 @@ Proyecto integral de Procesamiento del Lenguaje Natural (**Módulo 6 — Máster
 | :---: | :---: |
 | ![Contraste 16 videos](outputs/figures/fase2_distilbert_por_video_bloque.png) | ![Curvas ROC y PR](outputs/figures/fase6_curvas_roc_y_pr.png) |
 
-| Diagnóstico Oculto: Global vs. Especializado vs. LoRA (Fase 6) | EDA Dual: Longitud vs. Sentimiento por Componente (Fase 3) |
+| Diagnóstico Oculto: Global vs. Especializado vs. LoRA (Fase 6) | Auditoría Humana Gold Standard `n = 80` (Fase 6.2) |
 | :---: | :---: |
-| ![Slice analysis](outputs/figures/fase6_diagnostico_oculto_slices.png) | ![EDA Dual](outputs/figures/fase3_eda_dual_deportivo_vs_extradeportivo.png) |
+| ![Slice analysis](outputs/figures/fase6_diagnostico_oculto_slices.png) | ![Auditoría Humana Gold Standard](outputs/figures/fase6_auditoria_humana_gold_standard.png) |
 
 ---
 
