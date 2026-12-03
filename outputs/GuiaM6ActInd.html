@@ -10511,12 +10511,20 @@ Entrenando modelos especializados por componente (BiLSTM_Att_GloVe en Deportivo 
 </div>
 <div class="jp-InputArea jp-Cell-inputArea"><div class="jp-InputPrompt jp-InputArea-prompt">
 </div><div class="jp-RenderedHTMLCommon jp-RenderedMarkdown jp-MarkdownOutput" data-mime-type="text/markdown">
-<h4 id="Preguntas-Te%C3%B3ricas-%E2%80%94-Fase-5">Preguntas Teóricas — Fase 5<a class="anchor-link" href="#Preguntas-Te%C3%B3ricas-%E2%80%94-Fase-5">¶</a></h4><ol>
-<li><p><strong>¿Qué es el overfitting y cómo se mitigó?</strong><br/>
-El sobreajuste ocurre cuando la red memoriza ruido de entrenamiento mientras <code>val_loss</code> empeora. Se mitigó mediante <code>EarlyStopping(patience=4, restore_best_weights=True)</code>, <code>SpatialDropout1D</code>, <code>Dropout(0.30)</code>, <em>gradient clipping</em> (<code>1.0</code>), inicialización con <strong>GloVe 100d</strong> y, en Transformers, <strong>LoRA</strong> (congelando el ~98.9 % de los parámetros de DistilBERT para impedir memorización).</p>
+<h4 id="Preguntas-Te%C3%B3ricas-%E2%80%94-Fase-5-(con-lectura-directa-de-las-curvas-de-evoluci%C3%B3n)">Preguntas Teóricas — Fase 5 (con lectura directa de las curvas de evolución)<a class="anchor-link" href="#Preguntas-Te%C3%B3ricas-%E2%80%94-Fase-5-(con-lectura-directa-de-las-curvas-de-evoluci%C3%B3n)">¶</a></h4><ol>
+<li><p><strong>¿Qué es el <em>overfitting</em> y cómo demuestran las curvas de evolución que fue controlado?</strong><br/>
+El sobreajuste (<em>overfitting</em>) ocurre cuando la red memoriza patrones y ruido del conjunto de entrenamiento (<code>Train Loss → 0</code>, <code>Train Acc → 100 %</code>) mientras la pérdida de validación (<code>Val Loss</code>) deja de mejorar y comienza a crecer. Las curvas de evolución (<code>fase5_curvas_evolucion_entrenamiento.png</code>) ilustran de manera directa cómo cada mecanismo de regularización transformó la dinámica de aprendizaje:</p>
+<ul>
+<li><strong><code>RNN_Simple</code> y <code>Seq2Seq_LSTM</code> (entrenados desde cero):</strong> ambos alcanzan su mínimo de <code>Val Loss</code> ya en la <strong>época 2</strong> (<code>0.627</code> y <code>0.546</code>, respectivamente). A partir de la época 3, <code>Train Loss</code> se desploma hacia <code>~0.04</code> (<code>Train Acc ≈ 99 %</code>) mientras <code>Val Loss</code> escala hasta <code>0.80–1.15</code>. Aquí <code>EarlyStopping(patience=4, restore_best_weights=True)</code> resulta decisivo al detener la corrida y restaurar automáticamente los pesos óptimos de la época 2.</li>
+<li><strong><code>BiLSTM + Atención + GloVe 100d</code>:</strong> incorporar <em>embeddings</em> preentrenados (94.8 % de cobertura) suaviza radicalmente la curva: <code>Val Loss</code> desciende de forma progresiva durante <strong>6 épocas completas</strong> hasta <strong><code>0.491</code></strong>, manteniendo una brecha estrecha y controlada entre <code>Train Acc</code> (~79 %) y <code>Val Acc</code> (~75 %).</li>
+<li><strong><code>DistilBERT + LoRA</code> (solo 1.09 % de parámetros entrenables):</strong> <code>Val Loss</code> cae hasta <strong><code>0.336</code></strong> en la época 2 y se mantiene prácticamente plana (<code>0.34–0.35</code>, con <code>Val Acc</code> estable en <code>~87 %</code>) en las épocas 3 y 4. Congelar el ~98.9 % de la red base y ajustar únicamente matrices de bajo rango (<code>r=8, alpha=16</code>) en <code>q_lin</code> y <code>v_lin</code> evita la memorización y explica su salto a <strong><code>89.05 %</code> de exactitud y <code>0.965</code> de ROC-AUC</strong> en Test.</li>
+</ul>
 </li>
-<li><p><strong>¿Por qué explorar distintos <em>batch sizes</em> y unidades?</strong><br/>
-Lotes menores (<code>bs=32</code>) aportan ruido estocástico útil para escapar de mínimos locales pobres, mientras lotes mayores (<code>bs=64</code>) aceleran el entrenamiento; el número de unidades (<code>32</code> vs. <code>64</code>) balancea capacidad representacional frente a varianza en corpus de ~1,600 ejemplos de entrenamiento.</p>
+<li><p><strong>¿Por qué es importante probar distintos tamaños de <em>batch</em> y unidades durante la hiperparametrización?</strong></p>
+<ul>
+<li><strong>Tamaño de <em>batch</em> (<code>32</code> vs. <code>64</code>):</strong> lotes menores (<code>bs=32</code>) introducen mayor ruido estocástico en el gradiente, ayudando a escapar de mínimos locales pobres en <code>RNN_Simple</code> y <code>Seq2Seq_LSTM</code>, mientras lotes mayores (<code>bs=64</code>) aceleran el entrenamiento y estabilizan los gradientes cuando se parte de <em>embeddings</em> preentrenados (<code>BiLSTM_Att_GloVe</code>).</li>
+<li><strong>Número de unidades (<code>32</code> vs. <code>64</code>):</strong> regula la capacidad representacional del estado oculto; con <code>1,573</code> ejemplos de entrenamiento, <code>32</code> unidades fueron óptimas para <code>RNN_Simple</code> y <code>Seq2Seq_LSTM</code> (evitando exceso de parámetros), mientras la bidireccionalidad con atención y GloVe sí aprovechó <code>64</code> unidades.</li>
+</ul>
 </li>
 </ol>
 </div>
