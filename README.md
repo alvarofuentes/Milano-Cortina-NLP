@@ -31,6 +31,10 @@ En el análisis segmentado por componente (168 comentarios deportivos y 168 extr
 
 Para examinar el comportamiento del etiquetador inicial DistilBERT SST-2 se revisaron manualmente 80 comentarios (`data/processed/human_audit_80.csv`), combinando 40 casos de una zona de riesgo (signos de interrogación, comillas o probabilidad inferior a 0,85) con 40 casos tomados al azar del remanente. Entre los 67 comentarios clasificados en categorías binarias claras, la coincidencia con SST-2 fue de 58 sobre 67 (exactitud del 86,57%, Macro-F1 de 0,8637 y Kappa de Cohen de 0,7280), alcanzando el 93,94% (Kappa de 0,8789) en el estrato remanente y el 79,41% (Kappa de 0,5613) en el estrato de riesgo. Los 13 casos restantes fueron etiquetados como neutros, mixtos o potencialmente sarcásticos (categoría N), y DistilBERT SST-2 los asignó en 11 de los 13 casos a la clase negativa (probabilidad mediana de 0,9967). Por estar enriquecida en casos de riesgo y compartir 49 registros con el conjunto de entrenamiento, esta auditoría caracteriza el comportamiento de SST-2 en la muestra revisada, pero no estima la prevalencia global de neutralidad ni constituye una prueba independiente de los modelos entrenados.
 
+## Validación fuera de tiempo (OOT) sobre 445 comentarios recientes
+
+Como prueba adicional frente a un posible sobreentrenamiento, el script `src/validate_oot.py` guarda el adaptador entrenado (`models/lora_distilbert/`, 3,51 MB) y lo evalúa sobre una muestra fuera de tiempo de 445 comentarios recientes en inglés (`SORT_BY_RECENT`, hasta 30 por video, cero solapamiento por hash o texto limpio con el corpus de desarrollo; `data/processed/comments_oot.csv`). En esta muestra inédita, DistilBERT con LoRA obtuvo una exactitud del 88,09% (una caída contenida de 4,17 puntos porcentuales frente al 92,26% en prueba), un Macro-F1 de 0,8807, un MCC de 0,7618, un ROC-AUC de 0,9555 (0,9583 en el bloque deportivo y 0,9518 en el extradeportivo) y una precisión media (AP) de 0,9569. Adicionalmente, la muestra reciente replicó la brecha descriptiva de positividad estimada por SST-2 a favor del bloque deportivo (58,05% frente a 40,42%, una diferencia de 17,63 puntos porcentuales).
+
 ## Visualizaciones principales
 
 | **Arquitectura del repositorio** | **Pipeline metodológico (flujo en serpentín)** |
@@ -45,6 +49,10 @@ Para examinar el comportamiento del etiquetador inicial DistilBERT SST-2 se revi
 | :---: | :---: |
 | ![Curvas de entrenamiento](outputs/figures/fase5_curvas_evolucion_entrenamiento.png) | ![Auditoría humana](outputs/figures/fase6_auditoria_humana_gold_standard.png) |
 
+| **Validación fuera de tiempo OOT (Fase 6.3, n = 445)** |
+| :---: |
+| ![Validación OOT DistilBERT LoRA](outputs/figures/validacion_oot_distilbert_lora.png) |
+
 ## Reproducción
 
 ```bash
@@ -55,6 +63,9 @@ python src/extract_youtube.py --resample-only --sample-per-video 150
 
 # Opcional: regenerar los diagramas infográficos (300 dpi)
 python src/render_diagrams.py
+
+# Opcional: ejecutar la validación fuera de tiempo (OOT) y guardar el adaptador LoRA
+python src/validate_oot.py
 
 # Abrir el cuaderno principal (mantener FORCE_REEXTRACT = False para reproducibilidad exacta)
 jupyter notebook notebooks/GuiaM6ActInd.ipynb
