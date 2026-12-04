@@ -1,82 +1,63 @@
-# Análisis de Sentimientos — JJ. OO. de Invierno Milano Cortina 2026
-**De la recolección trazable (SHA-256) al contraste Deportivo vs. Extradeportivo con DistilBERT, RNN, Seq2Seq LSTM, Bi-LSTM + Atención + GloVe 100d y Fine-Tuning LoRA**
+# Análisis de sentimientos en los Juegos Olímpicos de Invierno Milano Cortina 2026
 
-Proyecto integral de Procesamiento del Lenguaje Natural (**Módulo 6 — Máster en Inteligencia Artificial Aplicada al Deporte**, Sports Data Campus).
+Proyecto de Procesamiento del Lenguaje Natural desarrollado para el Módulo 6 del Máster en Inteligencia Artificial Aplicada al Deporte (Sports Data Campus). El repositorio implementa un flujo trazable de extracción, filtrado lingüístico, etiquetado con DistilBERT SST-2, limpieza selectiva, análisis exploratorio dual (bloque deportivo frente a bloque extradeportivo), auditoría humana y comparación de arquitecturas neuronales en Keras 3 (backend PyTorch) y PyTorch puro sobre Apple Silicon MPS.
 
----
+## Diseño del corpus y alcance metodológico
 
-## Resumen Ejecutivo y Hallazgos Clave
+A partir de 16 videos de YouTube en inglés (ocho del bloque deportivo y ocho del bloque extradeportivo) se descargaron 13.247 comentarios crudos mediante el criterio de relevancia de la plataforma (SORT_BY_POPULAR), aplicando topes operativos en videos virales para evitar bloqueos y asegurar reproducibilidad mediante la base congelada `data/raw/milano_cortina_raw.db`. Cada registro recibió un identificador criptográfico determinista SHA-256 (`comment_hash`). Sobre esa base, un clasificador binario de idioma (`es_ingles`, construido con `langdetect` determinista y reglas estructurales) retuvo 10.888 comentarios identificados en inglés (el 82,2%).
 
-- **Catálogo Equilibrado de 16 Videos (8 Deportivo + 8 Extradeportivo):** se extrajeron **13,247 comentarios crudos** hacia SQLite sin API Key, indexados con hash criptográfico **`SHA-256`** (`comment_hash`). Un **clasificador binario `es_ingles`** (`langdetect` determinista `seed=42` + pre-reglas anti no-latino/solo-emoji + rescate corto) filtró **10,888 comentarios en inglés (82.2 %)** y construyó una **muestra homogénea (Criterio M1) de 2,400 comentarios exactos (`1,200` Deportivo + `1,200` Extradeportivo, 50 % / 50 %)**.
-- **Brecha Emocional Deportivo vs. Extradeportivo (+19.5 pp):**
-  - **Componente A — Deportivo (`n = 1,200`):** **`62.1 %` Positivo** vs. `37.9 %` Negativo (liderado por *Mikhail Shaidorov* `80.2 %`, *Hockey Femenino OT* `74.5 %`, *Alysa Liu* `73.5 %` y *Lucas Pinheiro Braathen* `70.8 %`).
-  - **Componente B — Extradeportivo (`n = 1,200`):** `42.6 %` Positivo vs. **`57.4 %` Negativo** — con una bifurcación nítida entre el polo cultural positivo (*Clausura en Verona* `74.0 %`, *Mariah Carey* `71.3 %`, *gastronomía* `56.0 %`) y el polo polémico negativo (*Protestas Milán/ICE* `81.3 %` neg, *curling* `77.3 %` neg, *descalificación Heraskevych* `74.7 %` neg, *Medal-Gate* `73.3 %` neg).
-- **Auditoría Humana *Gold Standard* (`data/processed/human_audit_80.csv`, `n = 80`):**
-  - En los `67` casos binarios claros (`0` vs. `1`), DistilBERT SST-2 alcanzó **86.57 % de exactitud**, **Macro-F1 = `0.864`** y **Cohen's Kappa $\kappa = 0.728$** (*acuerdo sustancial*).
-  - **Validación del diagnóstico de riesgo:** en la muestra `base_aleatoria` el acuerdo llegó a **`93.9 %` ($\kappa = 0.879$, casi perfecto)**, mientras que en la `zona_riesgo` (`?`, comillas, baja confianza) cayó a **`79.4 %` ($\kappa = 0.561$)**.
-  - **El costo oculto de omitir la clase Neutro (`N`):** un **16.2 % (`13/80`)** fueron mensajes mixtos o sarcásticos (`N`), de los cuales DistilBERT forzó el **84.6 % (`11/13`) a `negativo`** con confianza mediana de **`0.997`**.
-- **Escalera Evolutiva Completa (5 niveles · 29 modelos entrenados en Apple Silicon):** desde `RNN_Simple` hasta **`BiLSTM + Atención + GloVe 100d`** (94.8 % de cobertura) y **`DistilBERT + LoRA`** (`peft`, entrenando solo el **1.09 %** de los parámetros en `74 s`).
+Con el fin de impedir que los videos más masivos dominaran el análisis y mantener una simetría exacta entre bloques, se extrajo una muestra de trabajo de 2.400 comentarios (1.200 deportivos y 1.200 extradeportivos, `seed=42`). Los ocho videos extradeportivos aportaron exactamente 150 comentarios cada uno, mientras que en el bloque deportivo el déficit conjunto de 70 registros de los videos de Johannes Høsflot Klæbo (117 en inglés) y Lucas Pinheiro Braathen (113 en inglés) se compensó de forma equiproporcional entre los otros seis videos deportivos (entre 161 y 162 registros por video). En el bloque deportivo, DistilBERT SST-2 asignó polaridad positiva al 62,1% de los textos, mientras que en el extradeportivo dicha proporción se situó en el 42,6% (una diferencia de 19,5 puntos porcentuales que describe los 16 videos seleccionados y no representa una estimación poblacional de toda la afición olímpica).
 
----
+Tras la limpieza textual (preservando partículas de negación y signos de exclamación simples) se conservaron 2.248 comentarios válidos con al menos dos tokens útiles (1.122 deportivos y 1.126 extradeportivos), excluyéndose 152 observaciones breves (el 6,33%). Para evitar solapamiento textual entre particiones sin reducir el tamaño de la muestra, los 15 grupos de texto limpio repetido identificados (33 registros en total) se asignaron íntegros a una sola partición mediante `StratifiedGroupKFold` (1.575 en entrenamiento, 337 en validación y 336 en prueba, con cero duplicados textuales entre entrenamiento y prueba).
 
-## Tabla Maestra de Evaluación en Test (`n = 338` comentarios inéditos)
+## Resultados en prueba (`RUN_ID: 20261204T020654Z`, n = 336)
 
-| Modelo (Framework) | Entren. | Accuracy | F1 Pos | F1 Neg | Macro-F1 | MCC | Kappa | ROC-AUC | PR-AUC | Brier |
+En el cuadro siguiente se ordenan los ocho modelos entrenados según su concordancia con las etiquetas automáticas de DistilBERT SST-2 en el conjunto de prueba de 336 comentarios inéditos de los 16 videos. La exactitud frente a una referencia humana independiente no fue evaluada para estos modelos entrenados.
+
+| **Modelo (Framework)** | **Entren. (s)** | **Accuracy** | **F1 Pos** | **F1 Neg** | **Macro-F1** | **MCC** | **Kappa** | **ROC-AUC** | **AP** | **Brier** |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| **`DistilBERT_LoRA (PyTorch_PEFT)`** 🏆 | `74.0 s` | **`89.05%`** | **`0.8952`** | **`0.8854`** | **`0.8903`** | **`0.7808`** | **`0.7807`** | **`0.9650`** | **`0.9702`** | **`0.0777`** |
-| **`BiLSTM_Att_GloVe (Keras3_Torch)`** | `9.0 s` | **`78.70%`** | `0.7831` | `0.7907` | **`0.7869`** | `0.5783` | `0.5750` | `0.8611` | `0.8834` | `0.1492` |
-| `Seq2Seq_LSTM (Keras3_Torch)` | `10.8 s` | `77.51%` | `0.7697` | `0.7803` | `0.7750` | `0.5555` | `0.5516` | `0.8299` | `0.8323` | `0.1693` |
-| `BiLSTM_Attention (Keras3_Torch)` | `9.9 s` | `73.37%` | `0.7239` | `0.7429` | `0.7334` | `0.4742` | `0.4695` | `0.8185` | `0.8294` | `0.1777` |
-| `RNN_Simple (Keras3_Torch)` | `7.6 s` | `72.78%` | `0.7089` | `0.7444` | `0.7267` | `0.4683` | `0.4588` | `0.7655` | `0.7899` | `0.2056` |
-| `Seq2Seq_LSTM (PyTorch_MPS)` | `13.4 s` | `65.09%` | `0.6093` | `0.6845` | `0.6469` | `0.3209` | `0.3079` | `0.7245` | `0.7354` | `0.2180` |
-| `BiLSTM_Attention (PyTorch_MPS)` | **`2.1 s`** | `64.50%` | `0.5946` | `0.6842` | `0.6394` | `0.3131` | `0.2970` | `0.7292` | `0.7539` | `0.2123` |
-| `RNN_Simple (PyTorch_MPS)` | `10.5 s` | `60.36%` | `0.6171` | `0.5890` | `0.6030` | `0.2061` | `0.2061` | `0.6480` | `0.6459` | `0.2377` |
+| DistilBERT_LoRA (PyTorch_PEFT, 1,09% params) | 72,04 | 0,9226 | 0,9231 | 0,9222 | 0,9226 | 0,8463 | 0,8453 | 0,9774 | 0,9816 | 0,0605 |
+| BiLSTM_Att_GloVe (Keras3_Torch, GloVe 100d) | 28,92 | 0,7411 | 0,7549 | 0,7256 | 0,7402 | 0,4816 | 0,4809 | 0,8247 | 0,8630 | 0,1716 |
+| Seq2Seq_LSTM (Keras3_Torch, encoder-decoder) | 10,68 | 0,7173 | 0,7077 | 0,7262 | 0,7170 | 0,4396 | 0,4361 | 0,7784 | 0,8140 | 0,1942 |
+| BiLSTM_Attention (Keras3_Torch, pooling aditivo) | 21,34 | 0,7054 | 0,7211 | 0,6877 | 0,7044 | 0,4098 | 0,4092 | 0,7813 | 0,7979 | 0,1956 |
+| RNN_Simple (Keras3_Torch) | 7,04 | 0,6667 | 0,6667 | 0,6667 | 0,6667 | 0,3345 | 0,3339 | 0,7188 | 0,7108 | 0,2203 |
+| Seq2Seq_LSTM (PyTorch_MPS) | 10,26 | 0,6220 | 0,5636 | 0,6667 | 0,6151 | 0,2650 | 0,2507 | 0,6615 | 0,6978 | 0,2319 |
+| BiLSTM_Attention (PyTorch_MPS) | 12,83 | 0,6071 | 0,5217 | 0,6667 | 0,5942 | 0,2450 | 0,2232 | 0,6534 | 0,6921 | 0,2371 |
+| RNN_Simple (PyTorch_MPS) | 8,49 | 0,5982 | 0,5455 | 0,6400 | 0,5927 | 0,2117 | 0,2026 | 0,6115 | 0,6441 | 0,2493 |
 
----
+En el análisis segmentado por componente (168 comentarios deportivos y 168 extradeportivos en prueba), el modelo `BiLSTM_Att_GloVe` entrenado sobre el corpus global superó a las variantes entrenadas por separado en ambos bloques (Macro-F1 de 0,7555 frente a 0,7388 en deportivo, y de 0,7006 frente a 0,6884 en extradeportivo), mientras que `DistilBERT_LoRA` registró un Macro-F1 de 0,9243 en deportivo (MCC de 0,8489) y de 0,9122 en extradeportivo (MCC de 0,8315).
 
-## Visualizaciones Destacadas
+## Auditoría humana sobre 80 comentarios
 
-| Contraste Deportivo vs. Extradeportivo — 16 Videos (Fase 2) | Curvas ROC y Precision-Recall — Escalera Evolutiva (Fase 6) |
+Para examinar el comportamiento del etiquetador inicial DistilBERT SST-2 se revisaron manualmente 80 comentarios (`data/processed/human_audit_80.csv`), combinando 40 casos de una zona de riesgo (signos de interrogación, comillas o probabilidad inferior a 0,85) con 40 casos tomados al azar del remanente. Entre los 67 comentarios clasificados en categorías binarias claras, la coincidencia con SST-2 fue de 58 sobre 67 (exactitud del 86,57%, Macro-F1 de 0,8637 y Kappa de Cohen de 0,7280), alcanzando el 93,94% (Kappa de 0,8789) en el estrato remanente y el 79,41% (Kappa de 0,5613) en el estrato de riesgo. Los 13 casos restantes fueron etiquetados como neutros, mixtos o potencialmente sarcásticos (categoría N), y DistilBERT SST-2 los asignó en 11 de los 13 casos a la clase negativa (probabilidad mediana de 0,9967). Por estar enriquecida en casos de riesgo y compartir 49 registros con el conjunto de entrenamiento, esta auditoría caracteriza el comportamiento de SST-2 en la muestra revisada, pero no estima la prevalencia global de neutralidad ni constituye una prueba independiente de los modelos entrenados.
+
+## Visualizaciones principales
+
+| **Arquitectura del repositorio** | **Pipeline metodológico (flujo en serpentín)** |
 | :---: | :---: |
-| ![Contraste 16 videos](outputs/figures/fase2_distilbert_por_video_bloque.png) | ![Curvas ROC y PR](outputs/figures/fase6_curvas_roc_y_pr.png) |
+| ![Arquitectura del repositorio](outputs/figures/arquitectura_repositorio.png) | ![Pipeline metodológico](outputs/figures/pipeline_metodologico.png) |
 
-| Diagnóstico Oculto: Global vs. Especializado vs. LoRA (Fase 6) | Auditoría Humana Gold Standard `n = 80` (Fase 6.2) |
+| **Contraste por video y bloque (Fase 2)** | **Curvas ROC y Precisión-Exhaustividad (Fase 6)** |
 | :---: | :---: |
-| ![Slice analysis](outputs/figures/fase6_diagnostico_oculto_slices.png) | ![Auditoría Humana Gold Standard](outputs/figures/fase6_auditoria_humana_gold_standard.png) |
+| ![Contraste 16 videos](outputs/figures/fase2_distilbert_por_video_bloque.png) | ![Curvas ROC y AP](outputs/figures/fase6_curvas_roc_y_pr.png) |
 
----
+| **Curvas de entrenamiento Train/Val (Fase 5)** | **Auditoría humana sobre 80 comentarios (Fase 6.2)** |
+| :---: | :---: |
+| ![Curvas de entrenamiento](outputs/figures/fase5_curvas_evolucion_entrenamiento.png) | ![Auditoría humana](outputs/figures/fase6_auditoria_humana_gold_standard.png) |
 
-## Estructura del Repositorio
-
-```text
-Actividad-Individual/
-├── README.md                              # Documentación y resultados principales
-├── HANDOFF.md                             # Bitácora técnica de iteraciones
-├── requirements.txt                       # Dependencias reproducibles
-├── .gitignore                             # Exclusiones de pesos pesados (GloVe, .keras, .pt)
-├── data/
-│   ├── raw/milano_cortina_raw.db          # 13,247 comentarios crudos + SHA-256 + idioma
-│   └── processed/                         # milano_cortina_work.db (n=2,400), CSVs y human_audit_80.csv
-├── notebooks/
-│   └── GuiaM6ActInd.ipynb                 # Cuaderno unificado v2 ejecutado (Fases 1–6)
-├── src/
-│   └── extract_youtube.py                 # Extracción, SHA-256, es_ingles y muestreo M1
-├── models/                                # Vocabulario y splits trazables por SHA-256
-└── outputs/
-    ├── GuiaM6ActInd.html                  # Exportación interactiva HTML
-    ├── GuiaM6ActInd.pdf                   # Exportación lista para entrega PDF
-    ├── figures/                           # Figuras de publicación (Fases 2, 3, 5 y 6)
-    └── tables/                            # Tablas CSV de resultados y auditoría
-```
-
-## Reproducción Rápida
+## Reproducción
 
 ```bash
 pip install -r requirements.txt
 
-# Opcional: regenerar muestra homogénea M1 (16 videos x 150 = 2,400 en inglés)
+# Opcional: regenerar la muestra de trabajo (2.400 comentarios en inglés) desde la base congelada
 python src/extract_youtube.py --resample-only --sample-per-video 150
 
-# Abrir y ejecutar el cuaderno principal (Local Apple Silicon o Google Colab)
+# Opcional: regenerar los diagramas infográficos (300 dpi)
+python src/render_diagrams.py
+
+# Abrir el cuaderno principal (mantener FORCE_REEXTRACT = False para reproducibilidad exacta)
 jupyter notebook notebooks/GuiaM6ActInd.ipynb
 ```
+
+Los entregables autocontenidos se encuentran en `outputs/GuiaM6ActInd.html` (imágenes embebidas) y `outputs/GuiaM6ActInd.pdf`.

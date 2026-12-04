@@ -224,7 +224,7 @@ ARCH_HTML = f"""<!DOCTYPE html>
 
   <div class="footer-bar">
     <div>🔗 Trazabilidad criptográfica extremo a extremo: <strong>comment_hash = SHA-256(video_id | comment_id | texto)</strong></div>
-    <span class="tag">Ejecución Híbrida: Apple Silicon MPS / Google Colab</span>
+    <span class="tag">Ejecutado en Local (Apple Silicon MPS) · Compatible con Colab</span>
   </div>
 </body></html>
 """
@@ -397,9 +397,9 @@ PIPE_HTML = f"""<!DOCTYPE html>
       <div class="phase-tag">Fase 6 · Diagnóstico y Cierre</div>
       <h2>Evaluación Exhaustiva y Slice Analysis</h2>
       <ul>
-        <li><strong>Ganador — DistilBERT + LoRA (Test n=338):</strong> Acc <strong>89.05 %</strong> · Macro-F1 <strong>0.890</strong> · MCC <strong>0.781</strong>.</li>
-        <li>Calibración y discriminación: <strong>ROC-AUC 0.965</strong> · <strong>PR-AUC 0.970</strong> · <strong>Brier 0.078</strong>.</li>
-        <li><em>Slice Analysis</em>: especializar <code>BiLSTM+GloVe</code> mejora MCC; <strong>LoRA</strong> elimina el sesgo por bloque.</li>
+        <li><strong>DistilBERT + LoRA (Test n=336, vs. SST-2):</strong> Acc <strong>92,26 %</strong> · Macro-F1 <strong>0,923</strong> · MCC <strong>0,846</strong>.</li>
+        <li>Ordenamiento y error: <strong>ROC-AUC 0,977</strong> · <strong>AP 0,982</strong> · <strong>Brier 0,061</strong>.</li>
+        <li><em>Slice Analysis</em>: global supera a especializado en recurrentes; <strong>LoRA</strong> supera 0,91 en ambos bloques.</li>
       </ul>
       <div class="metric-box">Entregables: Notebook + HTML/PDF + README + GitHub</div>
     </div>
@@ -407,27 +407,27 @@ PIPE_HTML = f"""<!DOCTYPE html>
     <div class="arrow-h">⬅</div>
 
     <div class="phase" style="--accent: #F4A261;">
-      <div class="phase-tag">Fase 5 · Escalera Evolutiva</div>
+      <div class="phase-tag">Fase 5 · Escalera Experimental</div>
       <h2>Benchmark Dual, GloVe y LoRA</h2>
       <ul>
         <li>Grid <strong>Keras 3 (backend Torch)</strong> vs. <strong>PyTorch MPS</strong> + <code>EarlyStopping</code> y curvas Train/Val.</li>
-        <li>Progresión: <code>RNN</code> (72.8 %) → <code>Seq2Seq</code> (77.5 %) → <code>BiLSTM+GloVe</code> (<strong>78.7 %</strong>, 9.0 s).</li>
-        <li><strong>DistilBERT + LoRA</strong> (<code>r=8, α=16</code>): solo <strong>1.09 %</strong> parámetros entrenables (74 s en MPS).</li>
+        <li>Acuerdo SST-2 (Keras 3): <code>RNN</code> (66,7 %) · <code>Seq2Seq</code> (71,7 %) · <code>BiLSTM</code> (70,5 %) · <code>+GloVe</code> (<strong>74,1 %</strong>).</li>
+        <li><strong>DistilBERT + LoRA</strong> (<code>r=8, α=16</code>): solo <strong>1,09 %</strong> parámetros entrenables (72,0 s en MPS).</li>
       </ul>
-      <div class="metric-box">Control de sobreajuste validado en curvas Train/Val</div>
+      <div class="metric-box">Corrida única trazable: RUN_ID 20261204T020654Z</div>
     </div>
 
     <div class="arrow-h">⬅</div>
 
     <div class="phase" style="--accent: #2A9D8F;">
       <div class="phase-tag">Fase 4 · Split y Embeddings</div>
-      <h2>Tensores sin Data Leakage y GloVe</h2>
+      <h2>Tensores sin Duplicados y GloVe</h2>
       <ul>
-        <li>Split estratificado conjunto <strong>(Bloque × Clase)</strong>: Train <strong>1,573</strong> · Val <strong>337</strong> · Test <strong>338</strong>.</li>
-        <li>Vocabulario ajustado solo en Train (<strong>4,546 tokens</strong>, <code>MAX_SEQ_LEN = 35</code>, P95 = 30).</li>
-        <li>Inyección de <strong>GloVe 100d</strong> con <strong>94.8 % de cobertura</strong> léxica (4,306 / 4,544 palabras).</li>
+        <li><code>StratifiedGroupKFold</code> (Bloque × Clase): Train <strong>1.575</strong> · Val <strong>337</strong> · Test <strong>336</strong> (0 duplicados Train-Test).</li>
+        <li>Vocabulario ajustado solo en Train (<strong>4.514 tokens</strong>, <code>MAX_SEQ_LEN = 36</code>, P95 = 31).</li>
+        <li><strong>GloVe 100d</strong> verificado (<strong>94,7 %</strong> cobertura) + máscara de padding real en <code>BiLSTM</code>.</li>
       </ul>
-      <div class="metric-box">5 arquitecturas listas en Keras 3 y PyTorch puro</div>
+      <div class="metric-box">15 grupos repetidos (33 filas) auditados con SHA-256</div>
     </div>
   </div>
 
