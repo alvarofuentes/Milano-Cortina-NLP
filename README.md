@@ -53,22 +53,41 @@ Como prueba adicional frente a un posible sobreentrenamiento, el script `src/val
 | :---: |
 | ![Validación OOT DistilBERT LoRA](outputs/figures/validacion_oot_distilbert_lora.png) |
 
-## Reproducción
+## Reproducción paso a paso
+
+El paquete de entrega y el repositorio utilizan rutas relativas (`Path.cwd()`), por lo que el cuaderno puede ejecutarse desde cualquier carpeta local sin modificar el código. Se requiere Python 3.10 o superior (probado en Python 3.12 sobre macOS Apple Silicon MPS, y compatible con CPU o GPU CUDA). Las bases SQLite congeladas (`data/raw/milano_cortina_raw.db` y `data/processed/milano_cortina_work.db`), la auditoría humana (`data/processed/human_audit_80.csv`), la muestra fuera de tiempo (`data/processed/comments_oot.csv`) y los embeddings GloVe 100d del vocabulario del corpus (`models/glove/glove.6B.100d.txt`, incluidos en el paquete ZIP) permiten reproducir el flujo íntegro manteniendo `FORCE_REEXTRACT = False` en el cuaderno. Únicamente se requiere conexión a internet la primera vez que Hugging Face descarga los pesos base de DistilBERT (`distilbert-base-uncased` y `distilbert-base-uncased-finetuned-sst-2-english`).
 
 ```bash
+# 1. Descomprimir el paquete (si se parte del ZIP) y ubicarse en la raíz del proyecto
+unzip Milano_Cortina_2026_PNL_Entrega.zip
+cd Milano_Cortina_2026_PNL
+
+# 2. Crear y activar un entorno virtual limpio
+python3 -m venv .venv
+source .venv/bin/activate          # En Windows PowerShell: .\.venv\Scripts\Activate.ps1
+
+# 3. Instalar dependencias
+pip install --upgrade pip
 pip install -r requirements.txt
 
-# Opcional: regenerar la muestra de trabajo (2.400 comentarios en inglés) desde la base congelada
-python src/extract_youtube.py --resample-only --sample-per-video 150
+# 4. Evitar errores de descarga XET en Hugging Face (recomendado)
+export HF_HUB_DISABLE_XET=1        # En Windows PowerShell: $env:HF_HUB_DISABLE_XET="1"
 
-# Opcional: regenerar los diagramas infográficos (300 dpi)
-python src/render_diagrams.py
-
-# Opcional: ejecutar la validación fuera de tiempo (OOT) y guardar el adaptador LoRA
-python src/validate_oot.py
-
-# Abrir el cuaderno principal (mantener FORCE_REEXTRACT = False para reproducibilidad exacta)
+# 5. Abrir y ejecutar el cuaderno principal (Kernel -> Restart & Run All)
 jupyter notebook notebooks/GuiaM6ActInd.ipynb
 ```
 
-Los entregables autocontenidos se encuentran en `outputs/GuiaM6ActInd.html` (imágenes embebidas) y `outputs/GuiaM6ActInd.pdf`.
+Si en lugar de partir del paquete ZIP se clona directamente el repositorio desde GitHub, basta con descargar `glove.6B.100d.txt` (Stanford NLP GloVe 6B) y ubicarlo en `models/glove/glove.6B.100d.txt` antes de ejecutar la Fase 4. Adicionalmente, se incluyen tres scripts opcionales ejecutables desde la raíz del proyecto:
+
+```bash
+# Regenerar la muestra de trabajo (2.400 comentarios en inglés) desde la base congelada
+python src/extract_youtube.py --resample-only --sample-per-video 150
+
+# Regenerar los diagramas infográficos (300 dpi)
+python src/render_diagrams.py
+
+# Re-ejecutar la validación fuera de tiempo (OOT) y guardar el adaptador LoRA
+python src/validate_oot.py
+```
+
+Para revisión inmediata sin ejecutar código, los entregables autocontenidos con todas las tablas y figuras embebidas se encuentran en `outputs/GuiaM6ActInd.html` y `outputs/GuiaM6ActInd.pdf`.
